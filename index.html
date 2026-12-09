@@ -384,8 +384,20 @@
     box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   }
   .mini.important { border-left: 3px solid var(--imp); }
-  .mini.done { opacity: .55; }
+  .mini.done .mini-title, .mini.done .mini-person, .mini.done .mini-date { opacity: .55; }
   .mini.done .mini-title { text-decoration: line-through; }
+  .mini-status {
+    font-size: 10px; font-weight: 800; padding: 0 6px; border-radius: var(--radius-pill);
+    background: var(--bg); color: var(--text-muted); border: 1px solid var(--border); white-space: nowrap;
+  }
+  .mini-status.ok { background: var(--accent); color: var(--accent-deep); border-color: var(--accent-dark); }
+  .col-head .count.all-done { background: var(--accent); color: var(--accent-deep); border-color: var(--accent-dark); font-weight: 800; }
+  .gift-take {
+    background: var(--accent-light); border: 1px solid var(--accent); color: var(--accent-dark);
+    border-radius: var(--radius-pill); padding: 2px 9px; font-size: 11px; font-weight: 800; cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+  }
+  .gift-take:hover { background: var(--accent); }
   .mini .gift-check { width: 18px; height: 18px; font-size: 11px; border-width: 1.5px; margin-top: 1px; }
   .mini-body { flex: 1; min-width: 0; cursor: pointer; }
   .mini-title { font-size: 13px; font-weight: 700; line-height: 1.2; word-break: break-word; }
@@ -414,6 +426,7 @@
     <button class="modeBtn" data-view="prilezitost">Příležitost</button>
     <button class="modeBtn" data-view="prijemce">Příjemce</button>
     <button class="modeBtn" data-view="nákupčí">Nákupčí</button>
+    <button class="modeBtn" data-view="waiting">⏳ Waiting list</button>
   </div>
 
   <button class="add-btn" id="addBtn">+ Nový dárek</button>
@@ -431,6 +444,8 @@ const DEFAULT_PEOPLE = ['An', 'Marek'];
 const ADULTS = ['An', 'Marek'];
 const DEFAULT_RECIPIENTS = ['Daník', 'Naty', 'Kari', 'An', 'Marek'];
 const DEFAULT_OCCASIONS = ['Vánoce', 'Narozeniny', 'Den dětí', 'Mikuláš'];
+// Odložené dárky mají v poli „person" (kdo to koupí) tuto hodnotu a patří do záložky Waiting list
+const WAITING = 'Odložit na jindy';
 
 const SUPABASE_URL = 'https://wjgdbcbthbfcwokohwxm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_AFQX4GNMBYU_tRvJO1FD8A_dFMJanbX';
@@ -483,6 +498,9 @@ function personIcon(name) {
 }
 function canSee(t) { return !t.secret || (me && t.owner === me); }
 function visibleGifts() { return state.gifts.filter(canSee); }
+function isWaiting(t) { return t.person === WAITING; }
+function activeGifts() { return visibleGifts().filter(t => !isWaiting(t)); }
+function waitingGifts() { return visibleGifts().filter(isWaiting); }
 function usedExtras(field, base) {
   return [...new Set(visibleGifts().map(t => t[field]).filter(v => v && !base.includes(v)))];
 }
@@ -551,6 +569,7 @@ function renderForm() {
           <select id="fPerson">
             <option value="">— vyber osobu —</option>
             ${DEFAULT_PEOPLE.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}
+            <option value="${WAITING}">⏳ ${WAITING}</option>
             <option value="__custom__">Další…</option>
           </select>
           <input type="text" id="fPersonCustom" placeholder="Zadej jméno" autocomplete="off" style="display:none; margin-top:8px;">
@@ -608,6 +627,7 @@ function renderForm() {
     if (view === 'prilezitost' && filterOccasion !== 'vse') applyOccasion(filterOccasion);
     if (view === 'prijemce' && filterRecipient !== 'vse') applyRecipient(filterRecipient);
     if (view === 'nákupčí' && filterPerson !== 'vse') applyPerson(filterPerson);
+    if (view === 'waiting') applyPerson(WAITING);
   }
   document.getElementById('fSave').addEventListener('click', saveGift);
   document.getElementById('fCancel').addEventListener('click', () => { formOpen = false; editId = null; renderForm(); });
@@ -668,6 +688,12 @@ async function toggleImportant(id) {
   if (error) { alert('Nepodařilo se uložit: ' + error.message); return; }
   await reload();
 }
+async function takeGift(id) {
+  if (!me) { alert('Nejdřív si vyber svoji myšku.'); return; }
+  const { error } = await sb.from('gifts').update({ person: me }).eq('id', id);
+  if (error) { alert('Nepodařilo se uložit: ' + error.message); return; }
+  await reload();
+}
 async function delGift(id) {
   if (!confirm('Chceš opravdu smazat tento dárek?')) return;
   const { error } = await sb.from('gifts').delete().eq('id', id);
@@ -682,10 +708,11 @@ function giftHTML(t) {
   else if (!t.done && d === 0) dateCls += ' today';
   const meta = [];
   if (t.date) meta.push(`<span class="tag ${dateCls}">📅 ${formatDate(t.date)}</span>`);
-  if (t.person) meta.push(`<span class="tag tag-person">${personIcon(t.person)} ${esc(t.person)}</span>`);
+  if (t.person && !isWaiting(t)) meta.push(`<span class="tag tag-person">${personIcon(t.person)} ${esc(t.person)}</span>`);
   if (t.price) meta.push(`<span class="tag tag-price">💰 ${t.price} Kč</span>`);
   if (t.occasion) meta.push(`<span class="tag tag-occasion">${esc(t.occasion)}</span>`);
   if (t.recipient) meta.push(`<span class="tag tag-recipient">🎁 ${esc(t.recipient)}</span>`);
+  if (isWaiting(t)) meta.push(`<button class="gift-take" data-take="${t.id}" title="Vrátit do hry a zařídit to sám/sama">↩ Beru si to</button>`);
   return `
     <div class="gift ${t.important ? 'important' : ''} ${t.done ? 'done' : ''}">
       <div class="gift-check ${t.done ? 'on' : ''}" data-done="${t.id}">${t.done ? '✓' : ''}</div>
@@ -765,6 +792,7 @@ function miniHTML(t) {
   if (!t.done && d !== null && d < 0) dateCls += ' over';
   else if (!t.done && d === 0) dateCls += ' today';
   const meta = [];
+  meta.push(t.done ? '<span class="mini-status ok">✓ koupeno</span>' : '<span class="mini-status">čeká</span>');
   if (t.person) meta.push(`<span class="mini-person">🐭 ${esc(t.person)}</span>`);
   if (t.date) meta.push(`<span class="${dateCls}">${formatDate(t.date)}</span>`);
   return `
@@ -779,7 +807,7 @@ function miniHTML(t) {
 }
 
 function renderPrehled() {
-  const gs = applyDueDateFilter(visibleGifts());
+  const gs = applyDueDateFilter(activeGifts());
   const recipients = allRecipients();
   let html = '';
 
@@ -791,17 +819,19 @@ function renderPrehled() {
       const mine = occGifts.filter(t => t.recipient === r);
       if (!mine.length) return '';
       const sorted = [...mine.filter(t => !t.done).sort(byDate), ...mine.filter(t => t.done)];
+      const doneCount = mine.length - sorted.filter(t => !t.done).length;
       return `
         <div class="col">
-          <div class="col-head"><span>🎁 ${esc(r)}</span><span class="count">${mine.length}</span></div>
+          <div class="col-head"><span>🎁 ${esc(r)}</span><span class="count ${doneCount === mine.length ? 'all-done' : ''}" title="Koupeno ${doneCount} z ${mine.length}">${doneCount === mine.length ? '✓ ' : ''}${doneCount}/${mine.length}</span></div>
           ${sorted.map(miniHTML).join('')}
         </div>`;
     }).join('');
 
-    html += `<div class="occ-title">${esc(occ)}<span class="count">${occGifts.length}</span></div><div class="board">${cols}</div>`;
+    const occDone = occGifts.filter(t => t.done).length;
+    html += `<div class="occ-title">${esc(occ)}<span class="count" title="Koupeno ${occDone} z ${occGifts.length}">${occDone}/${occGifts.length} koupeno</span></div><div class="board">${cols}</div>`;
   }
 
-  if (!state.gifts.length) html = emptyHTML('Zatím tu nejsou žádné dárky.<br>Přidej první přes „+ Nový dárek\".');
+  if (!activeGifts().length) html = emptyHTML('Zatím tu nejsou žádné dárky.<br>Přidej první přes „+ Nový dárek\".');
   return html;
 }
 
@@ -817,7 +847,7 @@ function renderPrilezitost() {
   const chips = occs.map(o =>
     `<button class="chip ${filterOccasion === o ? 'active' : ''}" data-occasion="${esc(o)}">${o === 'vse' ? 'Vše' : esc(o)}</button>`
   ).join('');
-  let gifts = applyDueDateFilter(visibleGifts());
+  let gifts = applyDueDateFilter(activeGifts());
   if (filterOccasion !== 'vse') gifts = gifts.filter(t => t.occasion === filterOccasion);
   const active = gifts.filter(t => !t.done).sort(byDate);
   const done = gifts.filter(t => t.done);
@@ -834,7 +864,7 @@ function renderPrijemce() {
   const chips = recs.map(r =>
     `<button class="chip ${filterRecipient === r ? 'active' : ''}" data-recipient="${esc(r)}">${r === 'vse' ? 'Vše' : esc(r)}</button>`
   ).join('');
-  let gifts = applyDueDateFilter(visibleGifts());
+  let gifts = applyDueDateFilter(activeGifts());
   if (filterRecipient !== 'vse') gifts = gifts.filter(t => t.recipient === filterRecipient);
   const active = gifts.filter(t => !t.done).sort(byDate);
   const done = gifts.filter(t => t.done);
@@ -846,12 +876,12 @@ function renderPrijemce() {
 }
 
 function renderNakupci() {
-  const usedExtra = [...new Set(visibleGifts().map(t => t.person).filter(p => p && !DEFAULT_PEOPLE.includes(p)))];
+  const usedExtra = [...new Set(activeGifts().map(t => t.person).filter(p => p && !DEFAULT_PEOPLE.includes(p)))];
   const people = ['vse', ...DEFAULT_PEOPLE, ...usedExtra];
   const chips = people.map(p =>
     `<button class="chip ${filterPerson === p ? 'active' : ''}" data-person="${esc(p)}">${p === 'vse' ? 'Vše' : personIcon(p) + ' ' + esc(p)}</button>`
   ).join('');
-  let gifts = applyDueDateFilter(visibleGifts());
+  let gifts = applyDueDateFilter(activeGifts());
   if (filterPerson !== 'vse') gifts = gifts.filter(t => t.person === filterPerson);
   const active = gifts.filter(t => !t.done).sort(byDate);
   const done = gifts.filter(t => t.done);
@@ -859,6 +889,14 @@ function renderNakupci() {
   if (active.length) html += group('group-later', 'Dárky', active);
   if (done.length) html += group('group-later', '✅ Koupeno', done);
   if (!active.length && !done.length) html += emptyHTML('Pro tuto osobu nic není.');
+  return html;
+}
+
+function renderWaiting() {
+  const gifts = applyDueDateFilter(waitingGifts()).sort(byDate);
+  let html = '<p class="subtitle">Dárky odložené na jindy. Až budeš chtít, klepni na „Beru si to" a přesunou se k tobě.</p>';
+  if (gifts.length) html += group('group-later', '⏳ Odloženo', gifts);
+  else html += emptyHTML('Nic tu nečeká.<br>Dárek odložíš volbou „Odložit na jindy" v poli „Kdo to koupí".');
   return html;
 }
 
@@ -870,6 +908,7 @@ function render() {
   if (view === 'prehled') main.innerHTML = renderPrehled();
   else if (view === 'prilezitost') main.innerHTML = renderPrilezitost();
   else if (view === 'prijemce') main.innerHTML = renderPrijemce();
+  else if (view === 'waiting') main.innerHTML = renderWaiting();
   else main.innerHTML = renderNakupci();
 
   if (loadError) main.innerHTML = `<div class="empty"><div class="mouse">⚠️</div><p>Nepodařilo se spojit s cloudem.<br>${esc(loadError)}</p></div>` + main.innerHTML;
@@ -880,6 +919,8 @@ function render() {
     el.addEventListener('click', () => toggleImportant(el.dataset.imp)));
   main.querySelectorAll('[data-del]').forEach(el =>
     el.addEventListener('click', () => delGift(el.dataset.del)));
+  main.querySelectorAll('[data-take]').forEach(el =>
+    el.addEventListener('click', () => takeGift(el.dataset.take)));
   main.querySelectorAll('[data-edit]').forEach(el =>
     el.addEventListener('click', () => { editId = el.dataset.edit; formOpen = true; renderForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   main.querySelectorAll('[data-occasion]').forEach(el =>
