@@ -54,6 +54,22 @@
 
   #app { width: 100%; max-width: 620px; }
 
+  /* Širší displeje: appka se roztáhne a využije místo */
+  @media (min-width: 900px) {
+    #app { max-width: 1100px; }
+    #app .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; }
+    #app .form-grid > .field:first-child, #app .form-grid > .check-row, #app .form-grid > .form-actions { grid-column: 1 / -1; }
+    #app .form-grid .form-actions { justify-content: flex-end; }
+    #app .form-grid .form-actions .btn { flex: 0 0 200px; }
+    .gift-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+    .board .col { flex: 1 1 160px; min-width: 160px; max-width: 300px; }
+    .date-filter { max-width: 600px; }
+  }
+  @media (min-width: 1500px) {
+    #app { max-width: 1400px; }
+    .gift-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
   h1 {
     font-family: 'Fredoka One', cursive;
     font-size: 32px;
@@ -728,7 +744,7 @@ function giftHTML(t) {
 }
 
 function listHTML(gifts) {
-  return gifts.map(giftHTML).join('');
+  return `<div class="gift-list">${gifts.map(giftHTML).join('')}</div>`;
 }
 
 function emptyHTML(text) {
