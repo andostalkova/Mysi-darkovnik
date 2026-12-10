@@ -553,9 +553,9 @@ function renderForm() {
           <input type="text" id="fTitle" placeholder="Např. termohrnek" autocomplete="off">
         </div>
         <div class="field">
-          <label>Příležitost</label>
+          <label>Příležitost (nepovinné)</label>
           <select id="fOccasion">
-            <option value="">— vyber příležitost —</option>
+            <option value="">— zatím neurčeno —</option>
             ${allOccasions().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
             <option value="__custom__">Další…</option>
           </select>
@@ -825,8 +825,8 @@ function renderPrehled() {
   const recipients = allRecipients();
   let html = '';
 
-  for (const occ of allOccasions()) {
-    const occGifts = gs.filter(t => t.occasion === occ);
+  for (const occ of [...allOccasions(), '']) {
+    const occGifts = gs.filter(t => (t.occasion || '') === occ);
     if (!occGifts.length) continue;
 
     const cols = recipients.map(r => {
@@ -842,7 +842,7 @@ function renderPrehled() {
     }).join('');
 
     const occDone = occGifts.filter(t => t.done).length;
-    html += `<div class="occ-title">${esc(occ)}<span class="count" title="Koupeno ${occDone} z ${occGifts.length}">${occDone}/${occGifts.length} koupeno</span></div><div class="board">${cols}</div>`;
+    html += `<div class="occ-title">${occ ? esc(occ) : 'Bez příležitosti'}<span class="count" title="Koupeno ${occDone} z ${occGifts.length}">${occDone}/${occGifts.length} koupeno</span></div><div class="board">${cols}</div>`;
   }
 
   if (!activeGifts().length) html = emptyHTML('Zatím tu nejsou žádné dárky.<br>Přidej první přes „+ Nový dárek\".');
@@ -907,10 +907,13 @@ function renderNakupci() {
 }
 
 function renderWaiting() {
-  const gifts = applyDueDateFilter(waitingGifts()).sort(byDate);
-  let html = '<p class="subtitle">Dárky odložené na jindy. Až budeš chtít, klepni na „Beru si to" a přesunou se k tobě.</p>';
-  if (gifts.length) html += group('group-later', '⏳ Odloženo', gifts);
-  else html += emptyHTML('Nic tu nečeká.<br>Dárek odložíš volbou „Odložit na jindy" v poli „Kdo to koupí".');
+  const gifts = applyDueDateFilter(waitingGifts());
+  let html = '<p class="subtitle">Nápady na později, třeba ještě bez příležitosti. Až budeš chtít, klepni na „Beru si to" a přesunou se k tobě do Přehledu.</p>';
+  if (!gifts.length) return html + emptyHTML('Nic tu nečeká.<br>Klepni na „+ Nový dárek", napiš nápad a vyber příjemce. Příležitost můžeš nechat prázdnou.');
+  for (const r of [...allRecipients(), '']) {
+    const mine = gifts.filter(t => (t.recipient || '') === r).sort(byDate);
+    if (mine.length) html += group('group-later', r ? '🎁 ' + esc(r) : 'Bez příjemce', mine);
+  }
   return html;
 }
 
