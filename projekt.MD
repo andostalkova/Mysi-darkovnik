@@ -5,17 +5,22 @@ Jednoduchá mobilní PWA pro plánování a sdílení dárků mezi rodinnými p�
 
 ## Funkce
 - Příležitosti: Vánoce, Narozeniny, Den dětí, Mikuláš + možnost „Další…" pro vlastní hodnotu
-- Dárky: název, příjemce, cena (volitelná), datum koupit, nákupčí, odkaz kde koupit, stav (koupeno/nekoupeno), důležité, tajné
-- Příjemce: An, Marek, Daník, Naty, Kari + možnost „Další…" pro další osoby
-- Nákupčí (osoba která bude koupit): An, Marek, Daník, Naty, Kari + možnost „Další…"
-- Filtr dárků podle příležitosti, příjemce, nákupčího, data koupit
-- Přehled: po příležitosti → Dnes / Brzy (do týdne) / Později / Bez termínu → Koupeno
+- Dárky: název, příjemce, cena (volitelná), koupit do (termín, volitelný), nákupčí, odkaz kde koupit, stav (koupeno/nekoupeno), důležité, tajné
+- Příjemce: Daník, Naty, Kari, An, Marek (děti první) + možnost „Další…" pro další osoby
+- Nákupčí („Kdo to koupí"): An, Marek + možnost „Další…"
+- Filtr dárků podle příležitosti, příjemce, nákupčího, termínu koupit do
+- Přehled: po příležitosti → sloupec pro každého příjemce (komu), který má aspoň jeden dárek; v něm kartičky dárků s tím, kdo je zařídí, a termínem; klepnutí na kartičku = úprava, kolečko = koupeno
 - Důležité = připomenutí (vizuální indikátor)
 - Odznak na ikoně appky (🔴 číslo) = počet mých nehotových dárků k nákupu; přepočítá se při otevření appky
 - Úprava i mazání dárku (tužka / ×)
-- „Kdo jsem": každý si na svém telefonu jednou vybere svoji myšku — zámek, není možné jednoduše změnit
-- Po výběru appka defaultně ukazuje vlastní dárky (co já mám koupit); lze přepnout na jinou osobu nebo „Vše"
+- „Kdo jsem": An nebo Marek si na svém telefonu jednou vybere svoji myšku — zámek, není možné jednoduše změnit
+- Po otevření appka ukazuje oběma stejný společný **Přehled** (komu jaký dárek a kdo ho zařídí)
+- Záložka **Nákupčí** = úkolovník: předvybraná na vlastní dárky (co já mám koupit); lze přepnout na jinou osobu nebo „Vše"
 - Tajné dárky (🔒): vidí je jen ten, kdo je zadal (např. dárky na překvapení)
+- Odložení: v „Kdo to koupí" volba „Odložit na jindy" (uloží se do `person`, bez nového sloupce); odložený dárek zmizí z Přehledu a ostatních záložek a je v záložce **⏳ Waiting list** seskupený podle příjemce; příležitost může zůstat prázdná; tlačítko „↩ Beru si to" ho vrátí k tomu, kdo klepl
+- Dárek bez příležitosti je v Přehledu v sekci „Bez příležitosti"
+- Stav koupeno v Přehledu: štítek „✓ koupeno" / „čeká" na každé kartičce, souhrn koupeno/celkem u příjemce a u příležitosti; koupený dárek se nepřeškrtává (jen zesvětlí)
+- Responzivní rozložení: na telefonu jeden sloupec, od 900 px širší appka (do 1100 px, od 1500 px do 1400 px), seznamy ve 2–3 sloupcích, formulář ve 3 sloupcích
 
 ## Technologie (stejný přístup jako Myší úkolárna)
 - Frontend: jeden soubor `index.html` (HTML + CSS + JavaScript), bez buildu
@@ -40,8 +45,15 @@ Jednoduchá mobilní PWA pro plánování a sdílení dárků mezi rodinnými p�
 - [x] Fáze 1: výběr „kdo jsem" a zámek identity
 - [x] Fáze 1: tajné dárky (vidí jen autor)
 - [ ] Fáze 1: vyzkoušet v mobilu (otevřít soubor / odkaz)
-- [ ] Vytvořit tabulku `gifts` v Supabase
-- [ ] Fáze 2: sdílení mezi telefony přes cloud (Supabase)
-- [ ] Nahrát novou verzi na GitHub Pages a rozeslat odkaz rodině
-- [ ] Odznak na ikoně appky (počet mých nehotových dárků k nákupu)
+- [x] Doladění vzhledu (29. 10. 2026): přehled ve sloupcích podle příjemce, pastelová zelená paleta, filtr termínu schovaný pod tlačítko, štítek „kdo jsem" v hlavičce
+- [x] Vytvořit tabulku `gifts` v Supabase (29. 10. 2026)
+- [x] Fáze 2: napojení na Supabase – uložení, koupeno a smazání dárku otestované (29. 10. 2026)
+- [ ] Fáze 2: ověřit živou synchronizaci mezi dvěma telefony (po nasazení)
+- [x] Nahrát novou verzi na GitHub Pages (29. 10. 2026) – https://andostalkova.github.io/Mysi-darkovnik/
+- [x] Waiting list („Odložit na jindy") a štítky „koupeno" / „čeká" v Přehledu (9. 12. 2026)
+- [x] Responzivní rozložení pro počítač (9. 12. 2026)
+- [x] Koupené dárky se nepřeškrtávají (10. 12. 2026)
+- [x] Waiting list: nápady bez příležitosti, seskupení podle příjemce, sekce „Bez příležitosti" v Přehledu (10. 12. 2026)
+- [ ] Poslat odkaz Markovi
+- [ ] Odznak na ikoně appky (počet mých nehotových dárků k nákupu) – kód je hotový, ověřit v mobilu po přidání na plochu
 - [ ] (Volitelně) Plné push notifikace – číslo i se zavřenou appkou (větší projekt)
